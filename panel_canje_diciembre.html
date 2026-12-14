@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Panel de Canje - GNC Escobar</title>
+<style>
+  :root { --ypf-blue: #003DA5; --ypf-gold: #C8973A; --light-bg: #f0f4ff; --green: #27ae60; --red: #c0392b; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: var(--light-bg); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  .header { background: var(--ypf-blue); width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 18px; text-align: center; }
+  .header h1 { font-size: 1.4rem; color: var(--ypf-gold); }
+  .header p { font-size: 0.85rem; color: rgba(255,255,255,0.9); margin-top: 4px; }
+  .card { background: white; width: 100%; max-width: 480px; border-radius: 0 0 16px 16px; box-shadow: 0 8px 30px rgba(0,61,165,0.15); padding: 24px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 0.82rem; color: #444; font-weight: bold; margin-bottom: 4px; }
+  .form-group input { width: 100%; padding: 10px 14px; border: 2px solid #dde3f5; border-radius: 8px; font-size: 1.05rem; outline: none; text-transform: uppercase; }
+  .form-group input:focus { border-color: var(--ypf-blue); }
+  .btn { width: 100%; padding: 13px; background: var(--ypf-gold); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 4px; }
+  .btn-green { background: var(--green); margin-top: 12px; }
+  .resultado { margin-top: 16px; padding: 16px; border-radius: 10px; text-align: center; display: none; }
+  .resultado.valido { background: #eafaf1; border: 2px solid var(--green); }
+  .resultado.error { background: #fdf0ee; border: 2px solid var(--red); }
+  .resultado.canjeado { background: #fef9e7; border: 2px solid var(--ypf-gold); }
+  .resultado h3 { font-size: 1.1rem; margin-bottom: 6px; }
+  .resultado .premio { font-size: 1.45rem; font-weight: bold; color: var(--ypf-blue); margin: 6px 0; }
+  .resultado .detalle { font-size: 0.88rem; color: #333; line-height: 1.5; }
+  .control { margin-top: 10px; background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; padding: 10px; font-size: 0.85rem; color: #6b5000; font-weight: bold; line-height: 1.4; display: none; }
+  .resumen { display: flex; gap: 8px; margin-bottom: 18px; }
+  .resumen div { flex: 1; background: var(--light-bg); border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 0.72rem; color: #555; line-height: 1.35; }
+  .resumen b { display: block; font-size: 1.15rem; color: var(--ypf-blue); }
+  .historial { margin-top: 24px; }
+  .historial h3 { font-size: 1rem; color: var(--ypf-blue); margin-bottom: 10px; border-bottom: 2px solid var(--ypf-gold); padding-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+  .refrescar { font-size: 0.75rem; color: var(--ypf-gold); font-weight: normal; cursor: pointer; }
+  .historial-item { padding: 10px; border-radius: 8px; margin-bottom: 8px; background: #f8f9ff; border-left: 4px solid var(--ypf-gold); font-size: 0.85rem; }
+  .historial-item .codigo { font-weight: bold; color: var(--ypf-blue); letter-spacing: 1px; }
+  .historial-item .info { color: #555; margin-top: 2px; }
+  #main-section { display: none; }
+  .divider { border: none; border-top: 1px solid #eee; margin: 16px 0; }
+  .cargando-hist { font-size: 0.82rem; color: #aaa; text-align: center; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>PANEL DE CANJE</h1>
+  <p>GNC Escobar · Raspadita Infinia diciembre</p>
+</div>
+<div class="card">
+  <div id="login-section">
+    <p style="text-align:center;font-size:0.9rem;color:#333;margin-bottom:16px;">Ingresá tu contraseña para acceder</p>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" id="inp-password" placeholder="***">
+    </div>
+    <button class="btn" onclick="login()">INGRESAR</button>
+    <div id="login-msg" style="color:#c0392b;text-align:center;margin-top:8px;font-size:0.85rem;"></div>
+  </div>
+  <div id="main-section">
+    <p style="font-size:0.8rem;color:#555;font-weight:bold;margin-bottom:6px;">Premios entregados hoy</p>
+    <div class="resumen">
+      <div><b id="rs-10">–</b>$10.000</div>
+      <div><b id="rs-5">–</b>$5.000</div>
+      <div><b id="rs-l">–</b>20% lubric.</div>
+      <div><b id="rs-j">–</b>jugadas</div>
+    </div>
+    <div class="form-group">
+      <label>Código del premio</label>
+      <input type="text" id="inp-codigo" placeholder="Ej: AB3K7MNP" maxlength="8">
+    </div>
+    <div class="form-group">
+      <label>Nombre del encargado</label>
+      <input type="text" id="inp-encargado" placeholder="Tu nombre">
+    </div>
+    <button class="btn" onclick="verificar()">VERIFICAR CÓDIGO</button>
+    <div id="resultado" class="resultado">
+      <h3 id="res-titulo"></h3>
+      <div class="premio" id="res-premio"></div>
+      <div class="detalle" id="res-detalle"></div>
+      <div class="control" id="res-control"></div>
+      <button class="btn btn-green" id="btn-canjear" onclick="confirmarCanje()" style="display:none;">CONFIRMAR ENTREGA</button>
+    </div>
+    <hr class="divider">
+    <div class="historial">
+      <h3>Canjes de hoy <span class="refrescar" onclick="actualizar()">↻ actualizar</span></h3>
+      <div id="historial-lista"><p class="cargando-hist">Cargando...</p></div>
+    </div>
+  </div>
+</div>
+<script src="config_diciembre.js?v=1"></script>
+<script>
+var WEBHOOK = (window.CONFIG_DICIEMBRE && CONFIG_DICIEMBRE.webhook) || "";
+var PASSWORD = "282";
+var passwordIngresada = '';
+var codigoActual = '';
+
+function pesos(n) { return '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function post(o) { o.password = passwordIngresada; return fetch(WEBHOOK, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+
+function login() {
+  var pass = document.getElementById('inp-password').value.trim();
+  if (pass !== PASSWORD) { document.getElementById('login-msg').textContent = 'Contraseña incorrecta.'; return; }
+  passwordIngresada = pass;
+  try { var n = localStorage.getItem('canje_dic_encargado'); if (n) document.getElementById('inp-encargado').value = n; } catch (e) {}
+  document.getElementById('login-section').style.display = 'none';
+  document.getElementById('main-section').style.display = 'block';
+  actualizar();
+}
+document.getElementById('inp-password').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+document.getElementById('inp-codigo').addEventListener('keydown', function (e) { if (e.key === 'Enter') verificar(); });
+
+function detalleDe(d) {
+  return 'Carga: ' + d.producto + ' ' + pesos(d.importe) + '<br>Vendedor: ' + d.vendedor + '<br>Jugada: ' + d.hora + ' · Vence: ' + d.vence;
+}
+
+function verificar() {
+  var codigo = document.getElementById('inp-codigo').value.trim().toUpperCase();
+  if (codigo.length !== 8) { mostrarResultado('error', 'Código inválido', '', 'El código tiene 8 caracteres.'); return; }
+  codigoActual = codigo;
+  mostrarResultado('canjeado', 'Verificando...', '', '');
+  post({ accion: 'verificar', codigo: codigo })
+    .then(function (d) {
+      if (d.status === 'valido') {
+        mostrarResultado('valido', 'Código válido', d.premio, detalleDe(d), true,
+          d.tipo === 'dinero' ? 'Controlá que el ticket sea de ' + d.producto + ' por ' + pesos(d.importe) + ' y descontá el premio de ESTA carga antes de cobrar.'
+                              : 'Aplicá 20% OFF en un lubricante de 1, 4 o 20 litros.');
+      } else if (d.status === 'ya_canjeado') {
+        mostrarResultado('canjeado', 'Ya canjeado', d.premio, 'Canjeado el ' + d.fecha_canje + ' por ' + d.entregado_por + '<br>' + detalleDe(d));
+      } else if (d.status === 'expirado') {
+        mostrarResultado('error', 'Código vencido', d.premio, detalleDe(d));
+      } else if (d.status === 'no_encontrado') {
+        mostrarResultado('error', 'No encontrado', '', 'El código no existe en el sistema.');
+      } else {
+        mostrarResultado('error', 'Error', '', d.message || 'Error desconocido.');
+      }
+    })
+    .catch(function () { mostrarResultado('error', 'Error de conexión', '', 'Verificá tu conexión e intentá de nuevo.'); });
+}
+
+function mostrarResultado(tipo, titulo, premio, detalle, boton, control) {
+  var res = document.getElementById('resultado');
+  res.className = 'resultado ' + tipo; res.style.display = 'block';
+  document.getElementById('res-titulo').textContent = titulo;
+  document.getElementById('res-premio').textContent = premio;
+  document.getElementById('res-detalle').innerHTML = detalle;
+  var c = document.getElementById('res-control');
+  c.style.display = control ? 'block' : 'none'; c.textContent = control || '';
+  document.getElementById('btn-canjear').style.display = boton ? 'block' : 'none';
+}
+
+function confirmarCanje() {
+  var enc = document.getElementById('inp-encargado').value.trim();
+  if (!enc) { mostrarResultado('error', 'Falta tu nombre', '', 'Escribí tu nombre antes de confirmar.'); return; }
+  try { localStorage.setItem('canje_dic_encargado', enc); } catch (e) {}
+  var b = document.getElementById('btn-canjear'); b.disabled = true; b.textContent = 'Registrando...';
+  post({ accion: 'canjear', codigo: codigoActual, entregado_por: enc })
+    .then(function (d) {
+      b.disabled = false; b.textContent = 'CONFIRMAR ENTREGA';
+      if (d.status === 'canjeado') {
+        mostrarResultado('valido', '¡Entrega confirmada!', d.premio, 'Registrado por: ' + enc + '<br>' + detalleDe(d));
+        document.getElementById('inp-codigo').value = '';
+        actualizar();
+      } else if (d.status === 'ya_canjeado') mostrarResultado('canjeado', 'Ya canjeado', '', 'Este código ya fue canjeado.');
+      else if (d.status === 'expirado') mostrarResultado('error', 'Código vencido', '', 'Venció antes de confirmar la entrega.');
+      else mostrarResultado('error', 'Error', '', d.message || 'No se pudo registrar el canje.');
+    })
+    .catch(function () { b.disabled = false; b.textContent = 'CONFIRMAR ENTREGA'; mostrarResultado('error', 'Error de conexión', '', 'Verificá tu conexión e intentá de nuevo.'); });
+}
+
+function actualizar() {
+  post({ accion: 'resumen' }).then(function (d) {
+    if (!d || d.status !== 'ok') return;
+    document.getElementById('rs-10').textContent = d.hoy['DESCUENTO $10.000'].salieron;
+    document.getElementById('rs-5').textContent = d.hoy['DESCUENTO $5.000'].salieron;
+    document.getElementById('rs-l').textContent = d.hoy['20% OFF LUBRICANTES'].salieron;
+    document.getElementById('rs-j').textContent = d.jugadas_hoy;
+  }).catch(function () {});
+  var lista = document.getElementById('historial-lista');
+  lista.innerHTML = '<p class="cargando-hist">Cargando...</p>';
+  post({ accion: 'historial_canjes_hoy' })
+    .then(function (d) {
+      if (!d.canjes || !d.canjes.length) { lista.innerHTML = '<p class="cargando-hist">Todavía no hay canjes hoy</p>'; return; }
+      lista.innerHTML = '';
+      d.canjes.forEach(function (it) {
+        var div = document.createElement('div'); div.className = 'historial-item';
+        var a = document.createElement('div'); a.className = 'codigo'; a.textContent = it.codigo + ' · ' + it.premio;
+        var b = document.createElement('div'); b.className = 'info'; b.textContent = it.hora + ' · ' + it.vendedor + ' · carga ' + pesos(it.importe) + ' · entregó ' + it.entregado_por;
+        div.appendChild(a); div.appendChild(b); lista.appendChild(div);
+      });
+    })
+    .catch(function () { lista.innerHTML = '<p class="cargando-hist">No se pudo cargar. Tocá "actualizar".</p>'; });
+}
+</script>
+</body>
+</html>
