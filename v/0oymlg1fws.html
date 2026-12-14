@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Raspá y ganá - GNC Escobar</title>
+<style>
+  :root { --ypf-blue: #003DA5; --ypf-gold: #C8973A; --light-bg: #f0f4ff; --verde: #1a7a3c; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; background: var(--light-bg); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px 20px 48px; }
+  .header { background: var(--ypf-blue); width: 100%; max-width: 420px; border-radius: 16px 16px 0 0; padding: 14px 18px; text-align: center; }
+  .header h1 { font-size: 1.5rem; color: var(--ypf-gold); letter-spacing: 1px; }
+  .header p { font-size: 0.95rem; font-weight: bold; color: #FFE08A; margin-top: 4px; line-height: 1.3; }
+  .card { background: white; width: 100%; max-width: 420px; border-radius: 0 0 16px 16px; box-shadow: 0 8px 30px rgba(0,61,165,0.15); padding: 22px; }
+  .seccion { display: none; }
+  .label { font-size: 0.95rem; color: #222; font-weight: bold; margin-bottom: 10px; text-align: center; }
+  .ayuda { font-size: 0.8rem; color: #555; text-align: center; margin-bottom: 12px; line-height: 1.45; }
+  .ayuda b { color: var(--ypf-blue); }
+  #codigo-input { width: 100%; font-size: 1.5rem; text-align: center; letter-spacing: 3px; text-transform: uppercase; padding: 12px; border: 2px solid #ddd; border-radius: 10px; margin-bottom: 10px; font-weight: bold; color: var(--ypf-blue); }
+  #codigo-input:focus { outline: none; border-color: var(--ypf-blue); }
+  .error { display: none; background: #fbeaea; color: #a32d2d; border: 2px solid #e5a3a3; border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; text-align: center; margin-bottom: 12px; font-weight: bold; }
+  .btn { width: 100%; background: var(--ypf-blue); color: white; border: none; border-radius: 10px; padding: 15px; font-size: 1.05rem; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .btn:active { opacity: 0.85; }
+  .btn-sec { background: white; color: var(--ypf-blue); border: 2px solid var(--ypf-blue); margin-top: 14px; }
+  .pend { background: #fff3cd; border: 2px solid #ffc107; border-radius: 12px; padding: 12px; margin-bottom: 18px; text-align: center; }
+  .pend b { color: #856404; font-size: 0.9rem; display: block; margin-bottom: 8px; }
+  .pend a { display: block; background: #fff; border: 2px solid #856404; color: #856404; border-radius: 10px; padding: 10px; font-weight: bold; font-size: 0.9rem; text-decoration: none; }
+  .premios-mini { display: flex; gap: 8px; margin-bottom: 16px; }
+  .premios-mini div { flex: 1; background: var(--light-bg); border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 0.72rem; color: #444; line-height: 1.3; }
+  .premios-mini b { display: block; color: var(--ypf-blue); font-size: 1rem; }
+  .spinner { width: 40px; height: 40px; border: 4px solid #dde3f5; border-top: 4px solid var(--ypf-gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 30px auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .centro { text-align: center; color: #555; font-size: 0.95rem; }
+
+  /* Raspadita */
+  .rasp-titulo { text-align: center; font-weight: bold; color: var(--ypf-blue); font-size: 1.05rem; margin-bottom: 12px; }
+  .rasp-wrap { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,0.15); user-select: none; -webkit-user-select: none; }
+  .rasp-premio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px; }
+  .rasp-premio.dinero { background: linear-gradient(135deg, #fff6d6, #ffe08a); }
+  .rasp-premio.lub { background: linear-gradient(135deg, #e8eeff, #cfdcff); }
+  .rasp-premio .grande { font-size: 2.6rem; font-weight: 900; color: var(--ypf-blue); line-height: 1; }
+  .rasp-premio .chico { font-size: 0.95rem; font-weight: bold; color: #333; margin-top: 6px; }
+  #rasp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; transition: opacity 0.5s; }
+  .rasp-ayuda { text-align: center; font-size: 0.8rem; color: #777; margin-top: 10px; }
+  .rasp-ayuda a { color: var(--ypf-blue); font-weight: bold; }
+
+  /* Resultado */
+  #resultado h2 { text-align: center; color: var(--verde); font-size: 1.35rem; margin: 2px 0 6px; line-height: 1.25; }
+  #resultado .sub { text-align: center; font-size: 0.92rem; color: #333; font-weight: bold; margin-bottom: 10px; line-height: 1.4; }
+  .code-box { background: var(--light-bg); border: 2px dashed var(--ypf-gold); border-radius: 12px; padding: 12px; text-align: center; margin: 12px 0; }
+  .code-box span { display: block; font-size: 0.75rem; color: #666; margin-bottom: 4px; }
+  .code-box b { font-size: 1.7rem; letter-spacing: 4px; color: var(--ypf-blue); }
+  .instruccion { background: #fff3cd; border: 2px solid #ffc107; border-radius: 10px; padding: 12px; font-size: 0.88rem; color: #6b5000; font-weight: bold; text-align: center; line-height: 1.45; }
+  .instruccion.ok { background: #eafaf1; border-color: #27ae60; color: var(--verde); }
+  .instruccion.mal { background: #fbeaea; border-color: #e5a3a3; color: #a32d2d; }
+  #reloj { font-size: 1.5rem; display: block; margin-top: 4px; }
+  .detalle { font-size: 0.75rem; color: #888; text-align: center; margin-top: 10px; line-height: 1.4; }
+  #error h3 { color: #856404; font-size: 1.1rem; margin-bottom: 8px; text-align: center; }
+  #error p { font-size: 0.88rem; color: #555; margin-bottom: 14px; text-align: center; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>RASPÁ Y GANÁ</h1>
+  <p>CARGANDO $20.000 O MÁS DE INFINIA<br>GNC ESCOBAR</p>
+</div>
+<div class="card">
+
+  <div id="compra" class="seccion" style="display:block;">
+    <div id="pend-box" class="pend" style="display:none;"><b id="pend-txt">Tenés un premio sin usar</b><a href="javascript:void(0)" onclick="verPendiente()">Ver mi código</a></div>
+    <div class="premios-mini">
+      <div><b>$10.000</b>de descuento</div>
+      <div><b>$5.000</b>de descuento</div>
+      <div><b>20% OFF</b>en lubricantes</div>
+    </div>
+    <p class="label">Ingresá tu compra</p>
+    <p class="ayuda"><b>IN</b> (Infinia nafta) o <b>ID</b> (Infinia Diesel) seguido del importe.<br>Ej: IN25000</p>
+    <input type="text" id="codigo-input" enterkeyhint="go" maxlength="10" autocapitalize="characters" autocomplete="off" placeholder="IN25000">
+    <div class="error" id="compra-error"></div>
+    <button class="btn" onclick="jugar()">RASPAR</button>
+  </div>
+
+  <div id="cargando" class="seccion">
+    <div class="spinner"></div>
+    <p class="centro">Preparando tu raspadita...</p>
+  </div>
+
+  <div id="raspar" class="seccion">
+    <p class="rasp-titulo">Raspá con el dedo para descubrir tu premio</p>
+    <div class="rasp-wrap" id="rasp-wrap">
+      <div class="rasp-premio" id="rasp-premio"><div class="grande" id="rasp-grande"></div><div class="chico" id="rasp-chico"></div></div>
+      <canvas id="rasp-canvas"></canvas>
+    </div>
+    <p class="rasp-ayuda">¿No podés raspar? <a href="javascript:void(0)" onclick="revelar()">Mostrar premio</a></p>
+  </div>
+
+  <div id="resultado" class="seccion">
+    <h2 id="res-titulo"></h2>
+    <p class="sub" id="res-sub"></p>
+    <div class="code-box"><span>CÓDIGO DEL PREMIO</span><b id="res-codigo"></b></div>
+    <div class="instruccion" id="res-instr"></div>
+    <p class="detalle" id="res-detalle"></p>
+    <button class="btn btn-sec" onclick="nuevaCompra()">Cargar otra compra</button>
+  </div>
+
+  <div id="error" class="seccion">
+    <h3></h3>
+    <p></p>
+    <button class="btn" id="btn-reintentar" onclick="enviar()">Reintentar</button>
+    <button class="btn btn-sec" onclick="nuevaCompra()">Volver</button>
+  </div>
+</div>
+
+<script src="../config_diciembre.js?v=1"></script>
+<script>
+var VENDEDOR = "CONTINGENCIA 5";
+var ESTACION = "GNC Escobar";
+var WEBHOOK = (window.CONFIG_DICIEMBRE && CONFIG_DICIEMBRE.webhook) || "";
+
+var P10 = 'DESCUENTO $10.000', P5 = 'DESCUENTO $5.000';
+var CLAVE_ULTIMO = 'rasp_dic_ultimo';
+var CLAVE_DEVICE = 'raspadita_device_id';
+var JUGADA = null, ENVIO = null, TIMER = null;
+
+function deviceId() {
+  try {
+    var id = localStorage.getItem(CLAVE_DEVICE);
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).substr(2, 12));
+      localStorage.setItem(CLAVE_DEVICE, id);
+    }
+    return id;
+  } catch (e) { return 'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).substr(2, 12); }
+}
+var DEVICE = deviceId();
+
+function mostrar(id) {
+  ['compra', 'cargando', 'raspar', 'resultado', 'error'].forEach(function (s) { document.getElementById(s).style.display = (s === id) ? 'block' : 'none'; });
+  window.scrollTo(0, 0);
+}
+function pesos(n) { return '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function errorCompra(msg) { var e = document.getElementById('compra-error'); e.textContent = msg; e.style.display = 'block'; }
+
+function jugar() {
+  var v = document.getElementById('codigo-input').value.toUpperCase().replace(/\s+/g, '').replace(/[.$]/g, '');
+  var m = /^([A-Z]{2})([0-9]+)$/.exec(v);
+  if (!m) { errorCompra('Ingresá IN o ID seguido del importe. Ej: IN25000'); return; }
+  if (m[1] !== 'IN' && m[1] !== 'ID') { errorCompra('Participan solo cargas de Infinia: IN (Infinia nafta) o ID (Infinia Diesel).'); return; }
+  if (m[2].length > 7) { errorCompra('El importe no es válido.'); return; }
+  if (parseInt(m[2], 10) < 20000) { errorCompra('Para participar la carga tiene que ser de $20.000 o más.'); return; }
+  document.getElementById('compra-error').style.display = 'none';
+  ENVIO = { accion: 'sortear', vendedor: VENDEDOR, estacion: ESTACION, deviceId: DEVICE, importe: v,
+            nonce: Date.now().toString(36) + Math.random().toString(36).substr(2, 8) };
+  enviar();
+}
+document.getElementById('codigo-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); jugar(); } });
+
+var ERRORES = {
+  codigo_invalido: ['Código no válido', 'Ingresá IN o ID seguido del importe del ticket. Ej: IN25000.'],
+  producto_invalido: ['Producto no válido', 'Participan solo cargas de Infinia nafta (IN) o Infinia Diesel (ID).'],
+  minimo_no_alcanzado: ['Importe insuficiente', 'Para participar la carga de Infinia tiene que ser de $20.000 o más.'],
+  limite_diario_alcanzado: ['Ya jugaste hoy', 'Alcanzaste el máximo de 2 raspaditas por día. ¡Te esperamos mañana!'],
+  esperar_entre_cargas: ['Todavía no podés jugar', 'Tienen que pasar 2 horas desde tu última raspadita.'],
+  promo_no_iniciada: ['La promoción todavía no empezó', 'Podés participar desde el 16 de diciembre.'],
+  promo_finalizada: ['La promoción terminó', 'La promoción fue del 16 al 31 de diciembre. ¡Gracias por participar!']
+};
+
+function enviar() {
+  mostrar('cargando');
+  if (!WEBHOOK) { mostrarError('sin_config'); return; }
+  fetch(WEBHOOK, { method: 'POST', body: JSON.stringify(ENVIO) })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || !d.status) throw new Error('vacia');
+      if (d.status !== 'ok') { mostrarError(d.status, d); return; }
+      if (!d.codigo || !d.premio) throw new Error('incompleta');
+      JUGADA = d;
+      guardar(d);
+      prepararRaspadita(d);
+    })
+    .catch(function (e) {
+      if (window.console) console.error(e);
+      var s = document.getElementById('error');
+      s.querySelector('h3').textContent = 'No pudimos confirmar tu jugada';
+      s.querySelector('p').textContent = 'Hubo un problema de conexión. Tocá Reintentar: si la jugada ya se había registrado, vas a ver el mismo premio.';
+      document.getElementById('btn-reintentar').style.display = 'block';
+      mostrar('error');
+    });
+}
+function mostrarError(st, d) {
+  var m = ERRORES[st] || ['No pudimos procesar tu jugada', 'Consultá con el vendedor de playa. (' + st + ')'];
+  var txt = m[1];
+  if (st === 'esperar_entre_cargas' && d && d.minutos) {
+    var h = Math.floor(d.minutos / 60), mi = d.minutos % 60;
+    txt += ' Podés volver a jugar en ' + (h ? h + ' h ' : '') + mi + ' min.';
+  }
+  var s = document.getElementById('error');
+  s.querySelector('h3').textContent = m[0];
+  s.querySelector('p').textContent = txt;
+  document.getElementById('btn-reintentar').style.display = 'none';
+  mostrar('error');
+}
+
+/* ---------- raspadita ---------- */
+var RASP_LISTO = false;
+function textosPremio(p) {
+  if (p === P10) return ['$10.000', 'DE DESCUENTO EN TU CARGA', 'dinero'];
+  if (p === P5) return ['$5.000', 'DE DESCUENTO EN TU CARGA', 'dinero'];
+  return ['20% OFF', 'EN LUBRICANTES DE 1, 4 Y 20 LITROS', 'lub'];
+}
+function prepararRaspadita(d) {
+  var t = textosPremio(d.premio);
+  document.getElementById('rasp-grande').textContent = t[0];
+  document.getElementById('rasp-chico').textContent = t[1];
+  document.getElementById('rasp-premio').className = 'rasp-premio ' + t[2];
+  mostrar('raspar');
+  RASP_LISTO = false;
+  var cv = document.getElementById('rasp-canvas');
+  cv.style.opacity = '1'; cv.style.display = 'block';
+  var r = cv.getBoundingClientRect(), esc = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * esc); cv.height = Math.round(r.height * esc);
+  var c = cv.getContext('2d');
+  var g = c.createLinearGradient(0, 0, cv.width, cv.height);
+  g.addColorStop(0, '#9aa3ad'); g.addColorStop(0.5, '#d9dee3'); g.addColorStop(1, '#8b949e');
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = 'rgba(0,61,165,0.75)';
+  c.font = 'bold ' + Math.round(cv.height * 0.13) + 'px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('RASPÁ ACÁ', cv.width / 2, cv.height / 2);
+  c.globalCompositeOperation = 'destination-out';
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = cv.height * 0.2;
+  var ult = null, trazos = 0;
+  function punto(e) { var b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * esc, y: (e.clientY - b.top) * esc }; }
+  cv.onpointerdown = function (e) { ult = punto(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} c.beginPath(); c.arc(ult.x, ult.y, c.lineWidth / 2, 0, 7); c.fill(); };
+  cv.onpointermove = function (e) {
+    if (!ult) return; var p = punto(e);
+    c.beginPath(); c.moveTo(ult.x, ult.y); c.lineTo(p.x, p.y); c.stroke(); ult = p;
+    if (++trazos % 8 === 0 && porcentajeRaspado(c, cv) > 0.5) revelar();
+  };
+  cv.onpointerup = cv.onpointercancel = function () { ult = null; if (porcentajeRaspado(c, cv) > 0.5) revelar(); };
+}
+function porcentajeRaspado(c, cv) {
+  var d = c.getImageData(0, 0, cv.width, cv.height).data, vacios = 0, total = 0;
+  for (var i = 3; i < d.length; i += 4 * 16) { total++; if (d[i] === 0) vacios++; }
+  return vacios / total;
+}
+function revelar() {
+  if (RASP_LISTO) return; RASP_LISTO = true;
+  var cv = document.getElementById('rasp-canvas');
+  cv.style.opacity = '0';
+  setTimeout(function () { cv.style.display = 'none'; mostrarResultado(JUGADA); }, 900);
+}
+
+/* ---------- resultado ---------- */
+function mostrarResultado(d) {
+  var dinero = (d.premio === P10 || d.premio === P5);
+  document.getElementById('res-codigo').textContent = d.codigo;
+  document.getElementById('res-detalle').textContent = 'Jugada ' + d.fecha_texto + ' · ' + d.producto + ' ' + pesos(d.importe);
+  var instr = document.getElementById('res-instr');
+  clearInterval(TIMER);
+  if (dinero) {
+    document.getElementById('res-titulo').textContent = '¡GANASTE ' + (d.premio === P10 ? '$10.000' : '$5.000') + ' DE DESCUENTO!';
+    document.getElementById('res-sub').textContent = 'Se descuenta de esta carga de Infinia.';
+    var vence = new Date(d.vence).getTime();
+    var tick = function () {
+      var s = Math.floor((vence - Date.now()) / 1000);
+      if (d.canjeado) { instr.className = 'instruccion ok'; instr.innerHTML = 'Este premio ya fue usado.'; clearInterval(TIMER); return; }
+      if (s <= 0) { instr.className = 'instruccion mal'; instr.innerHTML = 'Este premio venció.'; clearInterval(TIMER); return; }
+      instr.className = 'instruccion';
+      instr.innerHTML = 'Mostrale este código al vendedor ANTES DE PAGAR.<span id="reloj">' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + '</span>Si no lo usás ahora, lo perdés.';
+    };
+    tick(); TIMER = setInterval(tick, 1000);
+  } else {
+    document.getElementById('res-titulo').textContent = '¡GANASTE 20% OFF EN LUBRICANTES!';
+    document.getElementById('res-sub').textContent = 'En cualquier lubricante en envase de 1, 4 o 20 litros.';
+    instr.className = d.canjeado ? 'instruccion ok' : 'instruccion';
+    instr.innerHTML = d.canjeado ? 'Este premio ya fue usado.' : 'Mostrá este código al comprar.<br>Válido hasta el ' + d.vence_texto.split(' ')[0] + '.';
+  }
+  mostrar('resultado');
+}
+
+/* ---------- guardar / recuperar ---------- */
+function guardar(d) { try { localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ c: d.codigo, p: d.premio, v: d.vence })); } catch (e) {} }
+function leer() { try { return JSON.parse(localStorage.getItem(CLAVE_ULTIMO) || 'null'); } catch (e) { return null; } }
+function nuevaCompra() {
+  clearInterval(TIMER);
+  document.getElementById('codigo-input').value = '';
+  document.getElementById('compra-error').style.display = 'none';
+  revisarPendiente();
+  mostrar('compra');
+}
+function revisarPendiente() {
+  var u = leer(), box = document.getElementById('pend-box');
+  box.style.display = 'none';
+  if (!u || !u.c || new Date(u.v).getTime() < Date.now() || !WEBHOOK) return;
+  fetch(WEBHOOK, { method: 'POST', body: JSON.stringify({ accion: 'estado', codigo: u.c, deviceId: DEVICE }) })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || d.status !== 'ok' || d.canjeado || d.vencido) return;
+      JUGADA = d;
+      document.getElementById('pend-txt').textContent = 'Tenés un premio sin usar: ' + (d.premio === P10 ? '$10.000 de descuento' : d.premio === P5 ? '$5.000 de descuento' : '20% OFF en lubricantes');
+      box.style.display = 'block';
+    }).catch(function () {});
+}
+function verPendiente() { if (JUGADA) mostrarResultado(JUGADA); }
+revisarPendiente();
+</script>
+</body>
+</html>
