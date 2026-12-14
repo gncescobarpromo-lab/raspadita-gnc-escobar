@@ -93,6 +93,7 @@
   </div>
 
   <div id="resultado" class="seccion">
+    <div id="aviso-prueba" class="instruccion mal" style="display:none;margin-bottom:12px;">MODO PRUEBA · Este premio no es válido.<br>Los premios reales salen desde el 16/12.</div>
     <h2 id="res-titulo"></h2>
     <p class="sub" id="res-sub"></p>
     <div class="code-box"><span>CÓDIGO DEL PREMIO</span><b id="res-codigo"></b></div>
@@ -254,6 +255,7 @@ function mostrarResultado(d) {
   var dinero = (d.premio === P10 || d.premio === P5);
   document.getElementById('res-codigo').textContent = d.codigo;
   document.getElementById('res-detalle').textContent = 'Jugada ' + d.fecha_texto + ' · ' + d.producto + ' ' + pesos(d.importe);
+  document.getElementById('aviso-prueba').style.display = d.prueba ? 'block' : 'none';
   var instr = document.getElementById('res-instr');
   clearInterval(TIMER);
   if (dinero) {
