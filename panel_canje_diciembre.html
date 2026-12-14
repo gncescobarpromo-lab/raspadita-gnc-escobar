@@ -121,7 +121,8 @@ function verificar() {
   post({ accion: 'verificar', codigo: codigo })
     .then(function (d) {
       if (d.status === 'valido') {
-        mostrarResultado('valido', 'Código válido', d.premio, detalleDe(d), true,
+        mostrarResultado('valido', d.prueba ? 'CÓDIGO DE PRUEBA · NO ENTREGAR' : 'Código válido', d.premio, detalleDe(d), true,
+          d.prueba ? 'Código de prueba (14 o 15/12). Se puede confirmar para probar el panel, pero NO se entrega ningún descuento.' :
           d.tipo === 'dinero' ? 'Controlá que el ticket sea de ' + d.producto + ' por ' + pesos(d.importe) + ' y descontá el premio de ESTA carga antes de cobrar.'
                               : 'Aplicá 20% OFF en un lubricante de 1, 4 o 20 litros.');
       } else if (d.status === 'ya_canjeado') {
@@ -184,7 +185,7 @@ function actualizar() {
       d.canjes.forEach(function (it) {
         var div = document.createElement('div'); div.className = 'historial-item';
         var a = document.createElement('div'); a.className = 'codigo'; a.textContent = it.codigo + ' · ' + it.premio;
-        var b = document.createElement('div'); b.className = 'info'; b.textContent = it.hora + ' · ' + it.vendedor + ' · carga ' + pesos(it.importe) + ' · entregó ' + it.entregado_por;
+        var b = document.createElement('div'); b.className = 'info'; b.textContent = (it.prueba ? '[PRUEBA] ' : '') + it.hora + ' · ' + it.vendedor + ' · carga ' + pesos(it.importe) + ' · entregó ' + it.entregado_por;
         div.appendChild(a); div.appendChild(b); lista.appendChild(div);
       });
     })
