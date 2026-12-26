@@ -44,6 +44,7 @@
   .rk-c.serv { width: 44px; color: #1a7f4b; }
   .rk-c.base { width: 44px; color: #555; }
   .rk-c.bols { width: 40px; color: #c0392b; }
+  .rk-c.rasp { width: 44px; color: #7d3c98; }
   .rk-c.cero { color: #ccc; font-weight: normal; }
   .rk-head .rk-c { font-size: 0.66rem; color: #666; }
   .leyenda-dias { font-size: 0.7rem; color: #999; text-align: right; margin-bottom: 6px; }
@@ -104,7 +105,7 @@
         <p id="export-subtitulo"></p>
       </div>
       <div class="ranking-title" id="ranking-titulo">Ranking total</div>
-      <div class="leyenda-dias" id="leyenda">BASE = puntos finales del sorteo de las motos (sin Full), solo en TOTAL. Desde el 26/11: SERV. = 30 puntos por cliente nuevo con App YPF / Serviclub (Super, Infinia e Infinia diesel). BOLS. = 10 puntos por bolsita del Full vendida. PTS = BASE + SERV. + BOLS.</div>
+      <div class="leyenda-dias" id="leyenda">BASE = puntos finales del sorteo de las motos (sin Full), solo en TOTAL. Desde el 26/11: SERV. = 30 puntos por cliente nuevo con App YPF / Serviclub (Super, Infinia e Infinia diesel). BOLS. = 10 puntos por bolsita del Full vendida. RASP. = puntos de la raspadita de diciembre (10 por Infinia nafta, 30 por Infinia diesel). PTS = BASE + SERV. + BOLS. + RASP.</div>
       <div id="ranking-lista"><div class="loading">Cargando datos...</div></div>
     </div>
     <div class="ultima-act" id="ultima-act"></div>
@@ -147,6 +148,10 @@ var MARCA_BOLSITA = '#BOLSITA';
 // 25/11/2026: el ranking del Full sigue: 1 punto por promocion del Full vendida desde el 26/11, sumado a lo que juntaron en el sorteo.
 // Se carga en la misma hoja Puntos_Serviclub con " #FULL" al final del nombre (ej: "PEREZ ANA #FULL").
 var PUNTOS_PROMO_FULL = 1;
+// 26/12/2026: raspadita de diciembre (desde el 18/12). Se carga en Puntos_Serviclub con " #RASPADITA" al final del nombre
+// y en Cantidad van los PUNTOS directos (10 por Infinia nafta, 30 por Infinia diesel). Ej: "PEREZ ANA #RASPADITA" 460.
+var PUNTOS_RASPADITA = 1;
+var MARCA_RASPADITA = '#RASPADITA';
 var MARCA_FULL = '#FULL';
 var PUNTOS_INFINIA = 5; // 3 o mas raspaditas en un dia cuenta como 1 dia valido
 
@@ -178,7 +183,7 @@ function setVista(v) {
   vistaActual = v;
   ['equipo','playa','full'].forEach(function(k) { document.getElementById('vis-' + k).classList.toggle('activo', k === v); });
   var leyendas = {
-    equipo: 'BASE = puntos finales del sorteo de las motos (sin Full), solo en TOTAL. Desde el 26/11: SERV. = 30 puntos por cliente nuevo con App YPF / Serviclub (Super, Infinia e Infinia diesel). BOLS. = 10 puntos por bolsita del Full vendida. PTS = BASE + SERV. + BOLS.',
+    equipo: 'BASE = puntos finales del sorteo de las motos (sin Full), solo en TOTAL. Desde el 26/11: SERV. = 30 puntos por cliente nuevo con App YPF / Serviclub (Super, Infinia e Infinia diesel). BOLS. = 10 puntos por bolsita del Full vendida. RASP. = puntos de la raspadita de diciembre (10 por Infinia nafta, 30 por Infinia diesel). PTS = BASE + SERV. + BOLS. + RASP.',
     playa: 'Todas las columnas en puntos. Desde el 1/11: GNC, Super, D5 y Elaion 1, Infinia 3, App YPF 5 (solo primera vez). Hasta el 31/10: GNC y liquidos 1, Infinia 5 en promo, Elaion 20, App 20. PTS = suma de las columnas. * App = puntos provisorios hasta verificar que sea la primera vez. Full va aparte. Cerrado al 25/11.',
     full: 'BASE = raspaditas de Full del sorteo (1 punto cada una), solo en TOTAL. PROMO = 1 punto por promocion del Full vendida desde el 26/11. PTS = BASE + PROMO.'
   };
@@ -232,8 +237,9 @@ function renderRanking() {
   };
   var esBolsita = function(r) { return String(r.vendedor || '').toUpperCase().indexOf(MARCA_BOLSITA) >= 0; };
   var esPromoFull = function(r) { return String(r.vendedor || '').toUpperCase().indexOf(MARCA_FULL) >= 0; };
-  var conMarca = function(r) { return esBolsita(r) || esPromoFull(r); };
-  var sinMarca = function(v) { v = String(v || '').replace(/#BOLSITA|#FULL/ig, '').trim(); return ALIAS[v] || v; };
+  var esRaspadita = function(r) { return String(r.vendedor || '').toUpperCase().indexOf(MARCA_RASPADITA) >= 0; };
+  var conMarca = function(r) { return esBolsita(r) || esPromoFull(r) || esRaspadita(r); };
+  var sinMarca = function(v) { v = String(v || '').replace(/#BOLSITA|#FULL|#RASPADITA/ig, '').trim(); return ALIAS[v] || v; };
   var antesEtapa2 = function(r) { return r.fecha < ETAPA2_DESDE; };
   var desdeEtapa2 = function(r) { return r.fecha >= ETAPA2_DESDE; };
 
@@ -248,19 +254,20 @@ function renderRanking() {
       todosServiclub.filter(function(r) { return !conMarca(r) && antesEtapa2(r); })
     ) : {};
     var eq = {};
-    var fila = function(v) { if (!eq[v]) eq[v] = { vendedor: v, base: 0, serv: 0, bols: 0, pts: 0 }; return eq[v]; };
+    var fila = function(v) { if (!eq[v]) eq[v] = { vendedor: v, base: 0, serv: 0, bols: 0, rasp: 0, pts: 0 }; return eq[v]; };
     Object.keys(base).forEach(function(v) { if (base[v] > 0) fila(v).base = base[v]; });
     todosServiclub.filter(function(r) { return desdeEtapa2(r) && pasaFiltro(r); }).forEach(function(r) {
       if (esPromoFull(r)) return;
       var n = Number(r.n) || 0, it = fila(sinMarca(r.vendedor));
-      if (esBolsita(r)) it.bols += n * PUNTOS_BOLSITA; else it.serv += n * PUNTOS_SERVICLUB;
+      if (esRaspadita(r)) it.rasp += n * PUNTOS_RASPADITA;
+      else if (esBolsita(r)) it.bols += n * PUNTOS_BOLSITA; else it.serv += n * PUNTOS_SERVICLUB;
     });
-    var listaEq = Object.keys(eq).map(function(v) { var x = eq[v]; x.pts = x.base + x.serv + x.bols; return x; })
+    var listaEq = Object.keys(eq).map(function(v) { var x = eq[v]; x.pts = x.base + x.serv + x.bols + x.rasp; return x; })
       .filter(function(x) { return x.pts > 0; });
-    listaEq.sort(function(a, b) { return (b.pts - a.pts) || ((b.serv + b.bols) - (a.serv + a.bols)) || a.vendedor.localeCompare(b.vendedor); });
+    listaEq.sort(function(a, b) { return (b.pts - a.pts) || ((b.serv + b.bols + b.rasp) - (a.serv + a.bols + a.rasp)) || a.vendedor.localeCompare(b.vendedor); });
     var colsEq = (filtroActual === 'total')
-      ? [['BASE','base','base'],['SERV.','serv','serv'],['BOLS.','bols','bols'],['PTS','pts','pts']]
-      : [['SERV.','serv','serv'],['BOLS.','bols','bols'],['PTS','pts','pts']];
+      ? [['BASE','base','base'],['SERV.','serv','serv'],['BOLS.','bols','bols'],['RASP.','rasp','rasp'],['PTS','pts','pts']]
+      : [['SERV.','serv','serv'],['BOLS.','bols','bols'],['RASP.','rasp','rasp'],['PTS','pts','pts']];
     dibujarLista(listaEq, colsEq);
     return;
   }
