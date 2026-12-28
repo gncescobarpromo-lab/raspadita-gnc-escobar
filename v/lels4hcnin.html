@@ -116,7 +116,7 @@ var VENDEDOR = "CONTINGENCIA 3";
 var ESTACION = "GNC Escobar";
 var WEBHOOK = (window.CONFIG_DICIEMBRE && CONFIG_DICIEMBRE.webhook) || "";
 
-var P10 = 'DESCUENTO $10.000', P5 = 'DESCUENTO $5.000';
+var P10 = 'DESCUENTO $10.000', P5 = 'DESCUENTO $5.000', PT = 'TANQUE LLENO INFINIA (HASTA $80.000)';
 var CLAVE_ULTIMO = 'rasp_dic_ultimo';
 var CLAVE_DEVICE = 'raspadita_device_id';
 var JUGADA = null, ENVIO = null, TIMER = null;
@@ -203,6 +203,7 @@ function mostrarError(st, d) {
 /* ---------- raspadita ---------- */
 var RASP_LISTO = false;
 function textosPremio(p) {
+  if (p === PT) return ['TANQUE LLENO', 'DE INFINIA GRATIS (HASTA $80.000)', 'dinero'];
   if (p === P10) return ['$10.000', 'DE DESCUENTO EN TU CARGA', 'dinero'];
   if (p === P5) return ['$5.000', 'DE DESCUENTO EN TU CARGA', 'dinero'];
   return ['20% OFF', 'EN LUBRICANTES DE 1, 4 Y 20 LITROS', 'lub'];
@@ -252,15 +253,15 @@ function revelar() {
 
 /* ---------- resultado ---------- */
 function mostrarResultado(d) {
-  var dinero = (d.premio === P10 || d.premio === P5);
+  var dinero = (d.premio === P10 || d.premio === P5 || d.premio === PT);
   document.getElementById('res-codigo').textContent = d.codigo;
   document.getElementById('res-detalle').textContent = 'Jugada ' + d.fecha_texto + ' · ' + d.producto + ' ' + pesos(d.importe);
   document.getElementById('aviso-prueba').style.display = d.prueba ? 'block' : 'none';
   var instr = document.getElementById('res-instr');
   clearInterval(TIMER);
   if (dinero) {
-    document.getElementById('res-titulo').textContent = '¡GANASTE ' + (d.premio === P10 ? '$10.000' : '$5.000') + ' DE DESCUENTO!';
-    document.getElementById('res-sub').textContent = 'Se descuenta de esta carga de Infinia.';
+    document.getElementById('res-titulo').textContent = d.premio === PT ? '¡GANASTE EL TANQUE LLENO DE INFINIA!' : '¡GANASTE ' + (d.premio === P10 ? '$10.000' : '$5.000') + ' DE DESCUENTO!';
+    document.getElementById('res-sub').textContent = d.premio === PT ? 'Esta carga de Infinia es gratis, hasta $80.000.' : 'Se descuenta de esta carga de Infinia.';
     var vence = new Date(d.vence).getTime();
     var tick = function () {
       var s = Math.floor((vence - Date.now()) / 1000);
@@ -298,7 +299,7 @@ function revisarPendiente() {
     .then(function (d) {
       if (!d || d.status !== 'ok' || d.canjeado || d.vencido) return;
       JUGADA = d;
-      document.getElementById('pend-txt').textContent = 'Tenés un premio sin usar: ' + (d.premio === P10 ? '$10.000 de descuento' : d.premio === P5 ? '$5.000 de descuento' : '20% OFF en lubricantes');
+      document.getElementById('pend-txt').textContent = 'Tenés un premio sin usar: ' + (d.premio === PT ? 'tanque lleno de Infinia' : d.premio === P10 ? '$10.000 de descuento' : d.premio === P5 ? '$5.000 de descuento' : '20% OFF en lubricantes');
       box.style.display = 'block';
     }).catch(function () {});
 }
